@@ -1,5 +1,7 @@
 # InventIQ Java
 
+[![InventIQ CI](https://github.com/SKotaaa/InventIQ-Java/actions/workflows/ci.yml/badge.svg)](https://github.com/SKotaaa/InventIQ-Java/actions/workflows/ci.yml)
+
 InventIQ uses a React + TypeScript frontend with a Spring Boot 3 / Java 21 backend.
 
 ## Backend: development
@@ -116,7 +118,7 @@ mvn clean test
 mvn package
 ```
 
-The latest Maven run passed 23 tests with zero failures, errors, or skips; clean compile and package succeeded. The production JAR includes MySQL Connector/J and Flyway, excludes H2 and the test-profile configuration, does not include `.env`, and passed a targeted packaged-configuration secret scan. The latest run added checks for authenticated owner-only image retrieval and SMTP reset-email construction using a mocked mail sender; no real SMTP delivery was performed.
+The latest Maven run passed 34 tests with zero failures, errors, or skips; clean compile and package succeeded. The production JAR includes MySQL Connector/J and Flyway, excludes H2 and the test-profile configuration, does not include `.env`, and passed a targeted packaged-configuration secret scan. The latest run added checks for authenticated owner-only image retrieval and SMTP reset-email construction using a mocked mail sender; no real SMTP delivery was performed.
 
 ## Frontend
 
