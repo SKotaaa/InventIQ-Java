@@ -25,6 +25,9 @@ springdoc:
     enabled: ${OPENAPI_ENABLED:false}
 
 management:
+  health:
+    mail:
+      enabled: false
   endpoint:
     health:
       show-details: never
