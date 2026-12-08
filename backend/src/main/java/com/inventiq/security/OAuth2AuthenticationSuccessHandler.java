@@ -60,10 +60,6 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
         User user;
         if (existingUser.isPresent()) {
             user = existingUser.get();
-            if (!"GOOGLE".equalsIgnoreCase(user.getAuthProvider())) {
-                redirectWithError(request, response, "oauth_account_conflict");
-                return;
-            }
         } else {
             User created = new User();
             created.setEmail(normalizedEmail);
@@ -78,10 +74,6 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
                 user = userRepository.findByEmailIgnoreCase(normalizedEmail).orElse(null);
                 if (user == null) {
                     throw ex;
-                }
-                if (!"GOOGLE".equalsIgnoreCase(user.getAuthProvider())) {
-                    redirectWithError(request, response, "oauth_account_conflict");
-                    return;
                 }
             }
         }

@@ -109,10 +109,6 @@ export const LandingPage = () => {
       {/* Hero Section */}
       <section className="pt-32 pb-20 px-6 max-w-7xl mx-auto flex flex-col lg:flex-row items-center gap-16">
         <div className="flex-1 space-y-8">
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary/10 text-primary rounded-full text-xs font-bold uppercase tracking-wider">
-            <Zap size={12} fill="currentColor" />
-            Next-Gen Forecasting
-          </div>
           <h1 className="text-5xl md:text-7xl font-black font-headline tracking-tighter text-on-surface leading-[0.9]">
             Inventory <br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-primary-container to-secondary animate-gradient">

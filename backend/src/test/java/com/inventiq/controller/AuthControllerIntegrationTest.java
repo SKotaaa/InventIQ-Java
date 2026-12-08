@@ -272,28 +272,67 @@ class AuthControllerIntegrationTest {
     }
 
     @Test
-    void googleLoginDoesNotAutomaticallyLinkOrModifyAnExistingLocalAccount() throws Exception {
-        String email = "google-conflict-" + System.nanoTime() + "@inventiq.test";
+    void verifiedGoogleLoginReusesLocalAccountAndPreservesPasswordLogin() throws Exception {
+        String email = "google-linked-" + System.nanoTime() + "@inventiq.test";
         mockMvc.perform(post("/api/auth/signup")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 new SignupRequest("Local User", email, "Secret123!"))))
                 .andExpect(status().isCreated());
         User before = userRepository.findByEmailIgnoreCase(email).orElseThrow();
+        before.setRole("ADMIN");
+        before.setAvatar("https://example.test/local-avatar.png");
+        before = userRepository.saveAndFlush(before);
+        String userId = before.getId();
         String passwordHash = before.getPasswordHash();
         long storedCodeCount = oauthLoginCodeRepository.count();
 
         MockHttpServletResponse response = new MockHttpServletResponse();
         oauth2AuthenticationSuccessHandler.onAuthenticationSuccess(
                 new MockHttpServletRequest(), response,
-                googleAuthentication(email, "Google User", true));
+                googleAuthentication("  " + email.toUpperCase(java.util.Locale.ROOT) + "  ", "Google User", true));
 
-        assertTrue(response.getRedirectedUrl().contains("error=oauth_account_conflict"));
+        assertTrue(response.getRedirectedUrl().contains("#code="));
+        assertEquals(storedCodeCount + 1, oauthLoginCodeRepository.count());
         User after = userRepository.findByEmailIgnoreCase(email).orElseThrow();
         assertEquals("LOCAL", after.getAuthProvider());
+        assertEquals(userId, after.getId());
         assertEquals(passwordHash, after.getPasswordHash());
         assertEquals("Local User", after.getName());
-        assertEquals(storedCodeCount, oauthLoginCodeRepository.count());
+        assertEquals("ADMIN", after.getRole());
+        assertEquals("https://example.test/local-avatar.png", after.getAvatar());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest(email, "Secret123!"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.id").value(userId))
+                .andExpect(jsonPath("$.user.role").value("ADMIN"));
+    }
+
+    @Test
+    void differentGoogleEmailCreatesSeparateAccountInsteadOfLinkingByName() throws Exception {
+        String localEmail = "local-distinct-" + System.nanoTime() + "@inventiq.test";
+        String googleEmail = "google-distinct-" + System.nanoTime() + "@inventiq.test";
+        mockMvc.perform(post("/api/auth/signup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new SignupRequest("Same Display Name", localEmail, "Secret123!"))))
+                .andExpect(status().isCreated());
+        User localUser = userRepository.findByEmailIgnoreCase(localEmail).orElseThrow();
+
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        oauth2AuthenticationSuccessHandler.onAuthenticationSuccess(
+                new MockHttpServletRequest(), response,
+                googleAuthentication(googleEmail, "Same Display Name", true));
+
+        User googleUser = userRepository.findByEmailIgnoreCase(googleEmail).orElseThrow();
+        assertTrue(response.getRedirectedUrl().contains("#code="));
+        assertFalse(localUser.getId().equals(googleUser.getId()));
+        assertEquals(localEmail, localUser.getEmail());
+        assertEquals(googleEmail, googleUser.getEmail());
+        assertEquals("LOCAL", localUser.getAuthProvider());
+        assertEquals("GOOGLE", googleUser.getAuthProvider());
     }
 
     @Test
